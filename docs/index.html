@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Faultline: find the fault lines in your agents</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🔦%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600&family=Manrope:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--k:#050607;--k2:#0b0c0e;--g1:#16181c;--g2:#25282d;--g3:#8a9097;--g4:#d3d7dc;--ice:#8fd0f2;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--k);color:var(--g4);font:400 17px/1.6 Manrope,system-ui,sans-serif}
+body::before{content:"";position:fixed;left:40px;top:0;bottom:0;width:1px;background:var(--g1);pointer-events:none;z-index:5}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--ice);outline-offset:3px}
+.top{display:flex;justify-content:space-between;align-items:center;height:72px;padding:0 40px 0 100px;border-bottom:1px solid var(--g1)}
+.lg{font:600 24px Unbounded,sans-serif;letter-spacing:-.05em;text-decoration:none;color:#fff}
+.lg span{color:var(--g3);font-weight:400}.lg b{color:var(--ice);font-weight:600}
+.top nav a{margin-left:26px;text-decoration:none;color:var(--g3);font-size:15px}
+.top nav a:hover{color:#fff}
+.hero{position:relative;overflow:hidden;min-height:calc(100vh - 73px);display:flex;align-items:center;justify-content:center;text-align:center}
+.hero canvas.sph{position:absolute;inset:0;pointer-events:none}
+.veil{position:absolute;inset:0;background:radial-gradient(ellipse 42% 40% at 50% 47%,rgba(5,6,7,.82),rgba(5,6,7,.4) 65%,transparent);pointer-events:none}
+.in{position:relative;z-index:2;width:100%;max-width:800px;padding:50px 24px 90px;pointer-events:none}
+.in .cta{pointer-events:auto}
+h1{margin:0 0 26px;font-size:0;line-height:0}
+.ph{display:block;width:100%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sub{font-size:clamp(17px,2vw,20px);color:var(--g3);max-width:29em;margin:0 auto 32px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btn{display:inline-block;padding:14px 26px;border-radius:999px;border:1px solid var(--g2);text-decoration:none;font-weight:700;color:#fff;background:rgba(11,12,14,.7)}
+.btn.p{background:var(--ice);border-color:var(--ice);color:#050607}
+.btn:hover{border-color:var(--ice)}
+.hint{position:absolute;bottom:26px;left:0;right:0;margin:0;color:var(--g3);font:400 13px "IBM Plex Mono",monospace;transition:opacity .4s;pointer-events:none}
+main{max-width:1120px;margin:0 auto;padding:0 24px}
+section{padding:120px 0 0}
+h2,.num{font-family:Unbounded,sans-serif;font-weight:500;letter-spacing:-.04em;color:#fff}
+h2{font-size:clamp(24px,3.6vw,40px);line-height:1.1;margin:0 0 14px;max-width:18ch}
+.lead{color:var(--g3);max-width:34em;margin:0 0 44px}
+.demo{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+.map{background:var(--k2);border:1px solid var(--g1);border-radius:14px;padding:8px}
+.map svg{display:block;width:100%;height:auto}
+.map circle{transition:fill .3s,r .3s}
+.ring{fill:none;stroke:var(--ice);stroke-dasharray:3 5;opacity:0}
+.ring.on{opacity:.7}
+.leg{display:grid;gap:6px;margin-bottom:14px}
+.leg button{all:unset;cursor:pointer;display:flex;justify-content:space-between;gap:12px;padding:11px 14px;border-radius:10px;border:1px solid var(--g1);color:var(--g3);font:500 15px Manrope,sans-serif}
+.leg button:hover{border-color:var(--g2);color:#fff}
+.leg button[aria-pressed=true]{border-color:var(--ice);color:#fff;background:var(--k2)}
+.leg button:focus-visible{outline:2px solid var(--ice)}
+.leg b{font:400 13px "IBM Plex Mono",monospace;color:var(--g3)}
+.leg button[aria-pressed=true] b{color:var(--ice)}
+.code{background:var(--k2);border:1px solid var(--g1);border-radius:14px;overflow:hidden}
+.code .h{padding:10px 16px;border-bottom:1px solid var(--g1);font:400 12px "IBM Plex Mono",monospace;color:var(--g3)}
+.code pre{margin:0;padding:16px;font:400 13px/1.75 "IBM Plex Mono",monospace;color:var(--g4);overflow-x:auto;min-height:150px}
+.cap{color:var(--g3);font-size:14px;margin:14px 0 0}
+.step{display:grid;grid-template-columns:90px minmax(0,1fr) minmax(0,1.6fr);gap:6px 28px;align-items:baseline;padding:26px 0;border-top:1px solid var(--g1)}
+.num{font-size:34px;color:var(--g2);letter-spacing:-.02em}
+.step h3{margin:0;font-size:19px;font-weight:700;color:#fff}
+.step p{margin:0;color:var(--g3)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:480px}
+th,td{text-align:left;padding:16px 12px 16px 0;border-top:1px solid var(--g1)}
+th{font-weight:500;color:var(--g3);font-size:14px}
+td:first-child{font-weight:700;color:#fff}
+td.n,td.k{font-family:"IBM Plex Mono",monospace;font-size:14px;color:var(--g3)}
+td.k{color:var(--ice)}
+footer{max-width:1120px;margin:0 auto;padding:110px 24px 0;overflow:hidden}
+footer .r{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;color:var(--g3);font-size:15px}
+.gh{display:block;width:440px;max-width:100%;cursor:pointer}
+.wm{display:block;width:100%;margin-top:40px;touch-action:pan-y}
+@media(max-width:800px){body::before{display:none}.top{padding:0 20px}.top nav a:not(:last-child){display:none}.demo{grid-template-columns:1fr}.step{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.map circle{transition:none}}
+</style>
+</head>
+<body>
+<div class="top" id="top">
+  <a class="lg" href="#top" aria-label="Faultline">f<span>(</span><b>L</b><span>)</span></a>
+  <nav><a href="#clusters">Clusters</a><a href="#how">How it works</a><a href="#results">Results</a><a href="https://github.com/TarunSinghChauhan/faultline">GitHub</a></nav>
+</div>
+<header class="hero" id="hero">
+  <canvas class="sph" id="sph" aria-hidden="true"></canvas>
+  <div class="veil"></div>
+  <div class="in">
+    <h1><span class="sr">Find the fault lines in your agents.</span><canvas class="ph" id="ph" aria-hidden="true"></canvas></h1>
+    <p class="sub">Faultline groups agent failures by root cause, then turns each group into a regression test you can run after every fix.</p>
+    <div class="cta"><a class="btn p" href="#clusters">See how it works</a><a class="btn" href="https://github.com/TarunSinghChauhan/faultline">View on GitHub</a></div>
+  </div>
+  <p class="hint" id="hint">Move your cursor over the sphere.</p>
+</header>
+<main>
+  <section id="clusters">
+    <h2>Failures group themselves</h2>
+    <p class="lead">Pick a cluster to see the regression test Faultline writes for it.</p>
+    <div class="demo">
+      <div>
+        <div class="map"><svg id="map" viewBox="0 0 600 360" role="img" aria-label="Scatter map of failed agent runs grouped into four clusters"></svg></div>
+        <p class="cap">Illustrative data. Each dot is one failed run.</p>
+      </div>
+      <div>
+        <div class="leg" id="leg"></div>
+        <div class="code"><div class="h" id="fn"></div><pre id="src"></pre></div>
+      </div>
+    </div>
+  </section>
+  <section id="how">
+    <h2>From a pile of failed runs to a test suite</h2>
+    <p class="lead">Most eval tools tell you an agent failed. Faultline tells you why, and makes sure it stays fixed.</p>
+    <div class="step"><span class="num">1</span><h3>Ingest</h3><p>Reads agent traces from JSONL logs. A loader for TRAIL, a public dataset of OpenTelemetry traces, is included for evaluation. Nothing leaves your machine.</p></div>
+    <div class="step"><span class="num">2</span><h3>Cluster</h3><p>Turns every failure into a vector locally and groups similar ones together. How well those groups match true root causes is still being measured.</p></div>
+    <div class="step"><span class="num">3</span><h3>Generate</h3><p>Each cluster becomes a regression test with the failing input pinned.</p></div>
+    <div class="step"><span class="num">4</span><h3>Verify</h3><p>Re-run after a change and see which clusters closed and which came back.</p></div>
+  </section>
+  <section id="results">
+    <h2>Results</h2>
+    <p class="lead">Early results on a public dataset of agent traces with human-labeled errors.</p>
+    <div class="tw"><table>
+      <tr><th>Measure</th><th>Result</th><th>Baseline</th></tr>
+      <tr><td>Text predicts error category</td><td class="n">37% to 44% accuracy</td><td class="n">25% (majority class)</td></tr>
+      <tr><td>Clustering vs human labels (ARI)</td><td class="n">0.13, best of four modes</td><td class="n">0.07 (group by span name)</td></tr>
+      <tr><td>Errors evaluated</td><td class="n" colspan="2">789 human-labeled, 11 categories (TRAIL)</td></tr>
+      <tr><td>API keys required</td><td class="k" colspan="2">none</td></tr>
+    </table></div>
+    <p class="cap">Early and single-run: clustering does not yet beat simple baselines reliably. Method and full tables are in the <a href="https://github.com/TarunSinghChauhan/faultline#results-so-far">README</a>.</p>
+  </section>
+</main>
+<footer>
+  <div class="r"><span>Faultline is an early research prototype.</span><a class="gh" href="https://github.com/TarunSinghChauhan/faultline" aria-label="github.com/TarunSinghChauhan/faultline"><canvas id="pg" aria-hidden="true"></canvas></a></div>
+  <div class="wm" aria-hidden="true"><canvas id="pw"></canvas></div>
+</footer>
+<script>
+(function(){
+var hero=document.getElementById('hero'),hint=document.getElementById('hint');
+var U={x:-999,y:-999},rm0=matchMedia('(prefers-reduced-motion: reduce)').matches,seed=21;
+function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+function ri(n){return Math.floor(rnd()*n)}
+function gs(){return rnd()+rnd()+rnd()-1.5}
+function pu(e){var r=hero.getBoundingClientRect();U.x=e.clientX-r.left;U.y=e.clientY-r.top;hint.style.opacity=0}
+hero.addEventListener('pointermove',function(e){if(e.pointerType!=='touch')pu(e)});
+hero.addEventListener('pointerdown',pu);
+['pointerleave','pointerup','pointercancel'].forEach(function(n){hero.addEventListener(n,function(){U.x=U.y=-999})});
+
+/* wireframe sphere */
+var sc=document.getElementById('sph'),sg=sc.getContext('2d'),dpr=Math.min(window.devicePixelRatio||1,2),V=[],E=[],ang=0,sr=0,N=180;
+for(var i=0;i<N;i++){var y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),t=i*2.39996;V.push({x:Math.cos(t)*r,y:y,z:Math.sin(t)*r,dx:0,dy:0})}
+for(var i=0;i<N;i++)for(var j=i+1;j<N;j++){var a=V[i],b=V[j],d=(a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)+(a.z-b.z)*(a.z-b.z);if(d<.17)E.push([i,j])}
+function sizeS(){var w=hero.clientWidth,h=hero.clientHeight;sc.width=w*dpr;sc.height=h*dpr;sc.style.width=w+'px';sc.style.height=h+'px'}
+function drawS(){
+  var w=hero.clientWidth,h=hero.clientHeight,R=Math.min(w*.55,h*.52),cx=w/2,cy=h/2,S=[];
+  sg.setTransform(dpr,0,0,dpr,0,0);sg.clearRect(0,0,w,h);
+  if(!rm0)ang+=.002;
+  var ca=Math.cos(ang),sa=Math.sin(ang),ct=Math.cos(.38),st=Math.sin(.38);
+  for(var i=0;i<N;i++){
+    var v=V[i],x=v.x*ca+v.z*sa,z=-v.x*sa+v.z*ca,y=v.y*ct-z*st,z2=v.y*st+z*ct,px=cx+x*R,py=cy+y*R,dx=px-U.x,dy=py-U.y,d=Math.sqrt(dx*dx+dy*dy),tx=0,ty=0,l=0;
+    if(d<150&&d>.1){var k=(150-d)/150;tx=dx/d*k*34;ty=dy/d*k*34;l=k}
+    v.dx+=(tx-v.dx)*.12;v.dy+=(ty-v.dy)*.12;
+    S.push({x:px+v.dx,y:py+v.dy,z:z2,l:l});
+  }
+  var pf=new Path2D(),pb=new Path2D(),pl=new Path2D();
+  for(var e=0;e<E.length;e++){var a=S[E[e][0]],b=S[E[e][1]],P=(a.l>.15||b.l>.15)?pl:(a.z+b.z>0?pf:pb);P.moveTo(a.x,a.y);P.lineTo(b.x,b.y)}
+  sg.lineWidth=1;
+  sg.strokeStyle='rgba(150,162,176,.07)';sg.stroke(pb);
+  sg.strokeStyle='rgba(150,162,176,.2)';sg.stroke(pf);
+  sg.strokeStyle='rgba(143,208,242,.7)';sg.stroke(pl);
+  for(var i=0;i<N;i++){var s=S[i],on=s.l>.15,q=on?2.8:(s.z>0?1.9:1.2);sg.fillStyle=on?'#8fd0f2':(s.z>0?'rgba(190,200,212,.55)':'rgba(190,200,212,.18)');sg.fillRect(s.x-q/2,s.y-q/2,q,q)}
+  if(!rm0)sr=requestAnimationFrame(drawS);
+}
+sizeS();drawS();
+if(!rm0)new IntersectionObserver(function(en){if(en[0].isIntersecting){if(!sr)sr=requestAnimationFrame(drawS)}else{cancelAnimationFrame(sr);sr=0}}).observe(hero);
+addEventListener('resize',function(){sizeS();if(rm0)drawS()});
+
+/* particle text */
+function PT(cv,o){
+  var g=cv.getContext('2d'),dp=Math.min(window.devicePixelRatio||1,2),P=[],raf=0;
+  function init(){
+    var w=cv.parentNode.clientWidth;if(!w)return;
+    var L=o.lines(w),fs=o.fs(w),m=document.createElement('canvas').getContext('2d'),mw=0;
+    m.font=o.wt+' '+fs+'px '+o.fam;
+    L.forEach(function(s){mw=Math.max(mw,m.measureText(s).width)});
+    if(mw>w)fs*=w/mw*.99;
+    var lh=Math.round(fs*o.lh),h=lh*L.length+Math.round(fs*.15),gp=o.gap(w);
+    cv.style.width=w+'px';cv.style.height=h+'px';cv.width=w*dp;cv.height=h*dp;
+    var oc=document.createElement('canvas');oc.width=w;oc.height=h;var c=oc.getContext('2d');
+    c.font=o.wt+' '+fs+'px '+o.fam;c.textBaseline='middle';c.fillStyle='#fff';c.textAlign=o.al||'left';
+    L.forEach(function(s,i){c.fillText(s,o.al==='center'?w/2:0,lh*(i+.5)+fs*.05)});
+    var d=c.getImageData(0,0,w,h).data;P=[];
+    for(var y=0;y<h;y+=gp)for(var x=0;x<w;x+=gp)if(d[(y*w+x)*4+3]>128)P.push({x:x,y:y,ox:x,oy:y,vx:0,vy:0});
+    draw(true);
+  }
+  function draw(once){
+    g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,cv.clientWidth,cv.clientHeight);
+    var q=o.ptr(),R2=o.R*o.R,a=new Path2D(),b=new Path2D();
+    for(var i=0;i<P.length;i++){
+      var p=P[i],dx=p.x-q.x,dy=p.y-q.y,d2=dx*dx+dy*dy;
+      if(d2<R2&&d2>.01){var d=Math.sqrt(d2),f=(o.R-d)/o.R*6;p.vx+=dx/d*f;p.vy+=dy/d*f}
+      var ex=p.ox-p.x,ey=p.oy-p.y;
+      if(p.vx||p.vy||ex||ey){
+        p.vx=(p.vx+ex*.06)*.86;p.vy=(p.vy+ey*.06)*.86;p.x+=p.vx;p.y+=p.vy;
+        if(Math.abs(p.vx)<.03&&Math.abs(p.vy)<.03&&Math.abs(ex)<.15&&Math.abs(ey)<.15){p.x=p.ox;p.y=p.oy;p.vx=p.vy=0}
+      }
+      (Math.abs(p.x-p.ox)+Math.abs(p.y-p.oy)>2?b:a).rect(p.x,p.y,o.sq,o.sq);
+    }
+    g.fillStyle=o.rest;g.fill(a);g.fillStyle='#8fd0f2';g.fill(b);
+    if(!once&&!rm0)raf=requestAnimationFrame(function(){draw(false)});
+  }
+  if(!rm0)new IntersectionObserver(function(en){if(en[0].isIntersecting){if(!raf)raf=requestAnimationFrame(function(){draw(false)})}else{cancelAnimationFrame(raf);raf=0}}).observe(cv);
+  var t;addEventListener('resize',function(){clearTimeout(t);t=setTimeout(init,150)});
+  return init;
+}
+function local(cv){var m={x:-999,y:-999};cv.addEventListener('pointermove',function(e){var r=cv.getBoundingClientRect();m.x=e.clientX-r.left;m.y=e.clientY-r.top});cv.addEventListener('pointerleave',function(){m.x=m.y=-999});return function(){return m}}
+var hh=document.getElementById('ph');
+var i1=PT(hh,{lines:function(){return['Find the','fault lines','in your agents.']},fs:function(w){return w<560?w*.14:Math.min(78,w*.105)},lh:1.12,wt:500,fam:'Unbounded,sans-serif',al:'center',rest:'#fff',gap:function(w){return w<560?3:2},sq:1.9,R:105,ptr:function(){var r=hh.getBoundingClientRect(),h=hero.getBoundingClientRect();return{x:U.x-(r.left-h.left),y:U.y-(r.top-h.top)}}});
+var gc=document.getElementById('pg');
+var i2=PT(gc,{lines:function(){return['github.com/TarunSinghChauhan/faultline']},fs:function(){return 19},lh:1.5,wt:500,fam:'"IBM Plex Mono",monospace',rest:'#d3d7dc',gap:function(){return 2},sq:1.7,R:46,ptr:local(gc)});
+var wc=document.getElementById('pw');
+var i3=PT(wc,{lines:function(){return['faultline']},fs:function(w){return w},lh:.95,wt:600,fam:'Unbounded,sans-serif',al:'center',rest:'#3b4047',gap:function(w){return w<600?4:5},sq:2.6,R:95,ptr:local(wc)});
+function all(){i1();i2();i3()}
+(document.fonts?Promise.all([document.fonts.load('500 64px Unbounded'),document.fonts.load('600 64px Unbounded'),document.fonts.load('500 19px "IBM Plex Mono"')]):Promise.resolve()).then(all,all);
+
+/* cluster map */
+var CL=[
+{id:"C1",n:"Tool argument type mismatch",x:150,y:105,f:"test_c1_arg_types.py",s:"def test_create_ticket_priority_is_int(agent, c1):\n    run = agent.replay(c1.input)\n    args = run.tool_call(\"create_ticket\").args\n    assert isinstance(args[\"priority\"], int)"},
+{id:"C2",n:"Retry loop, unchanged arguments",x:430,y:95,f:"test_c2_retry_loop.py",s:"def test_no_repeated_search_calls(agent, c2):\n    run = agent.replay(c2.input)\n    hashes = [c.args_hash for c in run.tool_calls(\"search_docs\")]\n    assert len(hashes) == len(set(hashes))"},
+{id:"C3",n:"Context window overflow",x:185,y:262,f:"test_c3_context_overflow.py",s:"def test_system_prompt_survives_long_context(agent, c3):\n    run = agent.replay(c3.input)\n    assert run.final_context.has_system_prompt\n    assert run.tokens < agent.context_limit"},
+{id:"C4",n:"Hallucinated tool name",x:440,y:255,f:"test_c4_unknown_tool.py",s:"def test_only_registered_tools_are_called(agent, c4):\n    run = agent.replay(c4.input)\n    assert set(run.tool_names) <= set(agent.tools)"}];
+var NS="http://www.w3.org/2000/svg",svg=document.getElementById('map'),leg=document.getElementById('leg');
+function el(n,at){var e=document.createElementNS(NS,n);for(var k in at)e.setAttribute(k,at[k]);svg.appendChild(e);return e}
+var dots=[],rings={},counts={};
+for(var i=0;i<16;i++)dots.push([el("circle",{cx:20+ri(560),cy:20+ri(320),r:2.5}),"0"]);
+CL.forEach(function(c){rings[c.id]=el("circle",{cx:c.x,cy:c.y,r:74,"class":"ring"});var n=22+ri(14);counts[c.id]=n;
+  for(var j=0;j<n;j++)dots.push([el("circle",{cx:Math.max(10,Math.min(590,c.x+gs()*50)),cy:Math.max(10,Math.min(350,c.y+gs()*42)),r:3}),c.id])});
+var btns={};
+CL.forEach(function(c){var b=document.createElement('button');b.type='button';b.innerHTML="<span>"+c.id+"  "+c.n+"</span><b>"+counts[c.id]+" runs</b>";
+  b.addEventListener('click',function(){sel(c.id)});b.addEventListener('mouseenter',function(){sel(c.id)});leg.appendChild(b);btns[c.id]=b});
+function sel(id){
+  dots.forEach(function(d){var on=d[1]===id,e=d[0];e.setAttribute("fill",on?"#8fd0f2":d[1]==="0"?"#22252a":"#4a5058");e.setAttribute("r",on?4:3)});
+  CL.forEach(function(c){rings[c.id].setAttribute("class","ring"+(c.id===id?" on":""));btns[c.id].setAttribute("aria-pressed",c.id===id?"true":"false");
+    if(c.id===id){document.getElementById('fn').textContent="tests/regressions/"+c.f;document.getElementById('src').textContent=c.s}});
+}
+sel("C2");
+})();
+</script>
+</body>
+</html>
