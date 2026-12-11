@@ -20,7 +20,7 @@ def normalize(msg: str) -> str:
     return " ".join(msg.split()).lower()
 
 
-def load_failures(path) -> list[Failure]:
+def load_failures(path, with_tool: bool = False) -> list[Failure]:
     p = Path(path)
     files = sorted(p.rglob("*.jsonl")) if p.is_dir() else [p]
     out: list[Failure] = []
@@ -44,6 +44,20 @@ def load_failures(path) -> list[Failure]:
                 run_id=str(run.get("run_id", f"{f.name}:{n}")),
                 step=idx, tool=tool, error=str(error),
                 input=run.get("input"), args=args,
-                text=f"{tool} {normalize(error)}".strip(),
+                text=(f"{tool} " if with_tool else "") + normalize(error),
+                label=run.get("label"),
             ))
     return out
+
+
+def count_runs(path):
+    """(total runs, failed runs) in a JSONL file or folder, for pass-rate reporting."""
+    p = Path(path)
+    files = sorted(p.rglob("*.jsonl")) if p.is_dir() else [p]
+    total = failed = 0
+    for f in files:
+        for line in f.read_text().splitlines():
+            if line.strip():
+                total += 1
+                failed += not json.loads(line).get("passed", True)
+    return total, failed
