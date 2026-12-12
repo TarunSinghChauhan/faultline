@@ -12,7 +12,9 @@ from sklearn.metrics import (adjusted_rand_score, homogeneity_completeness_v_mea
 
 from faultline.cluster import cluster
 
-GRID = (0.01, 0.02, 0.04, 0.08)  # min cluster size as a fraction of the errors in the split
+GRID = (0.01, 0.02, 0.04, 0.08)  # hdbscan: min cluster size as a fraction of the errors in the split
+GRID_AGGLO = (0.3, 0.4, 0.5, 0.6, 0.7)  # agglo: merge threshold (cosine distance)
+METHOD = "hdbscan"
 MODES = ("raw", "clean", "struct", "ctx")
 
 
@@ -32,12 +34,15 @@ def metrics(gold, pred, n_clusters, covered):
 
 def grade(fails, frac, embedder="tfidf"):
     gold = [f.label for f in fails]
-    clusters, noise = cluster(fails, embedder, max(3, round(frac * len(fails))))
+    if METHOD == "agglo":  # `frac` is the merge threshold; smallest reported cluster = 2% of the errors
+        clusters, noise = cluster(fails, embedder, max(3, round(0.02 * len(fails))), "agglo", frac)
+    else:
+        clusters, noise = cluster(fails, embedder, max(3, round(frac * len(fails))))
     return metrics(gold, to_labels(len(fails), clusters), len(clusters), 1 - len(noise) / len(fails))
 
 
 def tune(fails, embedder="tfidf"):
-    return max(GRID, key=lambda m: grade(fails, m, embedder)["ari"])
+    return max(GRID_AGGLO if METHOD == "agglo" else GRID, key=lambda m: grade(fails, m, embedder)["ari"])
 
 
 def baseline(fails, key):
@@ -57,7 +62,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--min-count", type=int, default=20)
     ap.add_argument("--embedder", choices=["tfidf", "st"], default="tfidf")
+    ap.add_argument("--method", choices=["hdbscan", "agglo"], default="hdbscan")
     a = ap.parse_args()
+    global METHOD
+    METHOD = a.method
 
     ds = load_dataset("PatronusAI/TRAIL")
     per = {}  # per[mode][split] = failures
@@ -77,7 +85,7 @@ def main():
             per[m][s] = [f for f in per[m][s] if f.label in keep]
     print("errors per split:", {s: len(f) for s, f in per["raw"].items()})
 
-    print(f"\n{'SWE-bench (held out)':<24}{'min-frac':>9}{'ARI':>8}{'NMI':>8}{'homog':>8}{'compl':>8}"
+    print(f"\n{'SWE-bench (held out)':<24}{'setting':>9}{'ARI':>8}{'NMI':>8}{'homog':>8}{'compl':>8}"
           f"{'clusters':>10}{'covered':>9}")
     tuned = {}
     last = None
@@ -85,7 +93,7 @@ def main():
         ms = tune(per[m]["gaia"], a.embedder)
         tuned[m] = grade(per[m]["gaia"], ms, a.embedder)
         last = grade(per[m]["swe_bench"], ms, a.embedder)
-        row(f"faultline [{m}]", last, f"{ms:.0%}")
+        row(f"faultline [{m}]", last, f"{ms:.1f}" if METHOD == "agglo" else f"{ms:.0%}")
     sw = per["raw"]["swe_bench"]
     row("by span name", baseline(sw, lambda f: f.tool))
     row("by exact text", baseline(sw, lambda f: f.text))
@@ -93,7 +101,7 @@ def main():
     random.Random(0).shuffle(rnd)
     row("random (same sizes)", metrics([f.label for f in sw], rnd, last["clusters"], last["covered"]))
 
-    print(f"\n{'GAIA (used for tuning)':<24}{'min-frac':>9}{'ARI':>8}{'NMI':>8}{'homog':>8}{'compl':>8}"
+    print(f"\n{'GAIA (used for tuning)':<24}{'setting':>9}{'ARI':>8}{'NMI':>8}{'homog':>8}{'compl':>8}"
           f"{'clusters':>10}{'covered':>9}")
     for m in MODES:
         row(f"faultline [{m}]", tuned[m])
