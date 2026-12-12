@@ -56,6 +56,7 @@ The generated tests call an `agent` fixture that you provide (`agent.replay(inpu
 - Clusters are fairly pure but a cause is split into about 2.6 clusters on average, because each phrasing becomes its own cluster. TF-IDF cannot tell that "429 Too Many Requests" and "rate limit hit" mean the same thing.
 - The first version (exact-message groups, then HDBSCAN) scored ARI 0.19 to 0.25 on seeds 1 to 3, which is why the merge step was added.
 - A quick test with averaged GloVe word vectors instead of TF-IDF scored 0.27 to 0.35, no better, so it was not adopted.
+- Sentence embeddings (all-MiniLM-L6-v2) with thresholds 0.3 to 0.6, picked on this same seed, scored ARI 0.21 to 0.31 with completeness about 0.45. That is no better than TF-IDF (0.32), so TF-IDF stays the default.
 - **This is a sanity check, not evidence about real agents.** We wrote the messages.
 
 ### 2. Real traces: TRAIL
@@ -110,7 +111,7 @@ python scripts/eval_trail.py             # clustering vs baselines on TRAIL
 - [x] TRAIL loader and evaluation harness (baselines, random control, grouped cross-validation)
 - [x] Synthetic benchmark with known causes (`faultline bench`)
 - [x] `faultline verify`: which clusters closed, shrank, stayed, or are new
-- [ ] Sentence embeddings to merge paraphrases (`--embedder st` exists; not yet measured)
+- [x] Sentence embeddings tested (`--embedder st`): no better than TF-IDF on the synthetic benchmark
 - [ ] Run the agglomerative method on TRAIL
 - [ ] `faultline ingest --format trail` so the CLI reads OpenTelemetry traces directly
 - [ ] Publish to PyPI

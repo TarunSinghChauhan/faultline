@@ -23,9 +23,9 @@ def _embed(texts, embedder):
 
 
 def _name(members: list[Failure]) -> str:
-    words = Counter(w for m in members for w in set(m.text.replace("<", " ").replace(">", " ").split())
-                    if w not in _STOP and len(w) > 2)
-    return " ".join(w for w, _ in words.most_common(4))
+    """Name a cluster by its most common message, so the name is something you actually saw."""
+    top = Counter(m.text for m in members).most_common(1)[0][0]
+    return top if len(top) <= 70 else top[:67] + "..."
 
 
 def cluster(failures: list[Failure], embedder="tfidf", min_cluster_size=3, method="hdbscan", threshold=0.7):
