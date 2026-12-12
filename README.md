@@ -1,5 +1,7 @@
 # Faultline
 
+![tests](https://github.com/TarunSinghChauhan/faultline/actions/workflows/ci.yml/badge.svg)
+
 Find the fault lines in your agents. Faultline groups agent failures by root cause and turns each group into a regression test.
 
 > **Status: early research prototype.** The pipeline runs end to end and is tested. On synthetic traces with known causes it recovers them only partly, and on the one human-labeled real dataset tried so far it does not reliably beat simple baselines (see [Results](#results-so-far)). It is not on PyPI yet.
